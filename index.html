@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Générateur Rapport PFE ENSA</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:"Segoe UI",Arial,sans-serif;
+  background:#f4f6f9;
+}
+header{
+  background:#1f3c88;
+  color:white;
+  padding:25px;
+  text-align:center;
+}
+.container{
+  max-width:1000px;
+  margin:40px auto;
+  padding:0 20px;
+}
+.card{
+  background:white;
+  border-radius:8px;
+  box-shadow:0 6px 16px rgba(0,0,0,.08);
+  padding:30px;
+  margin-bottom:30px;
+}
+h2{
+  margin-top:0;
+  color:#1f3c88;
+  border-bottom:2px solid #ddd;
+  padding-bottom:8px;
+}
+label{
+  font-weight:600;
+  display:block;
+  margin-top:15px;
+}
+input, textarea{
+  width:100%;
+  padding:10px;
+  border:1px solid #ccc;
+  border-radius:6px;
+}
+textarea{resize:vertical}
+button{
+  margin-top:25px;
+  padding:12px 25px;
+  background:#1f3c88;
+  color:white;
+  border:none;
+  border-radius:6px;
+  font-weight:600;
+  cursor:pointer;
+}
+button:hover{background:#162f6b}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Générateur de Rapport PFE ENSA</h1>
+  <p>Génération automatique PDF académique</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Page de garde</h2>
+
+<label>Université</label>
+<input id="universite" value="Université Mohammed Premier">
+
+<label>École</label>
+<input id="ecole" value="École Nationale des Sciences Appliquées Oujda">
+
+<label>Filière</label>
+<input id="filiere">
+
+<label>Année universitaire</label>
+<input id="annee" value="2024 - 2025">
+
+<label>Titre du projet</label>
+<textarea id="projet"></textarea>
+
+<label>Étudiant</label>
+<input id="etudiant">
+
+<label>Encadrant</label>
+<input id="encadrant">
+
+<button onclick="generateCover()">Enregistrer la page de garde</button>
+</div>
+
+<div class="card">
+<h2>Ajouter un chapitre</h2>
+
+<label>Titre du chapitre</label>
+<input id="chapitre">
+
+<label>Objectif du chapitre</label>
+<textarea id="objectif"></textarea>
+
+<label>Développement</label>
+<textarea id="contenu"></textarea>
+
+<label>Conclusion partielle</label>
+<textarea id="resultat"></textarea>
+
+<button onclick="addChapter()">Ajouter le chapitre</button>
+<button onclick="exportPDF()">Télécharger le PDF</button>
+</div>
+
+</div>
+
+<script>
+let pages = [];
+
+/* PAGE DE GARDE */
+function generateCover(){
+pages[0] = {
+ type:"cover",
+ data:{
+  universite:universite.value,
+  ecole:ecole.value,
+  filiere:filiere.value,
+  annee:annee.value,
+  projet:projet.value,
+  etudiant:etudiant.value,
+  encadrant:encadrant.value
+ }
+};
+alert("Page de garde enregistrée");
+}
+
+/* TEXTE STRUCTURÉ */
+function smartText(title, obj, cont, res){
+return `
+Objectif du chapitre
+${obj}
+
+Développement
+${cont}
+
+Conclusion partielle
+${res}
+`;
+}
+
+/* AJOUT CHAPITRE */
+function addChapter(){
+if(!chapitre.value || !objectif.value || !contenu.value || !resultat.value){
+ alert("Veuillez remplir tous les champs");
+ return;
+}
+pages.push({
+ type:"chapter",
+ title:chapitre.value,
+ text: smartText(chapitre.value, objectif.value, contenu.value, resultat.value)
+});
+chapitre.value="";
+objectif.value="";
+contenu.value="";
+resultat.value="";
+alert("Chapitre ajouté");
+}
+
+/* PARAGRAPHE PRO */
+function writeParagraph(pdf,text,y){
+const lines = pdf.splitTextToSize(text,160);
+pdf.text(lines,25,y);
+return y + lines.length * 7;
+}
+
+/* EXPORT PDF */
+function exportPDF(){
+const { jsPDF } = window.jspdf;
+const pdf = new jsPDF("p","mm","a4");
+
+/* ===== PAGE DE GARDE ENSA ===== */
+const c = pages[0].data;
+let y = 30;
+
+pdf.setFont("Times","normal");
+pdf.setFontSize(12);
+pdf.text("Royaume du Maroc",105,y,{align:"center"}); y+=6;
+pdf.text(c.universite,105,y,{align:"center"}); y+=6;
+pdf.text(c.ecole,105,y,{align:"center"}); y+=6;
+pdf.text("Filière : "+c.filiere,105,y,{align:"center"});
+
+y+=20;
+pdf.setFontSize(16);
+pdf.setFont(undefined,"bold");
+pdf.text("Mémoire de Projet de Fin d’Études",105,y,{align:"center"});
+
+y+=12;
+pdf.setFontSize(12);
+pdf.setFont(undefined,"normal");
+pdf.text("Présenté en vue de l’obtention du diplôme",105,y,{align:"center"});
+
+y+=12;
+pdf.setFontSize(14);
+pdf.setFont(undefined,"bold");
+pdf.text("Diplôme d’Ingénieur d’État",105,y,{align:"center"});
+
+y+=20;
+pdf.text("Sujet :",105,y,{align:"center"});
+y+=5;
+pdf.line(30,y,180,y);
+y+=12;
+
+pdf.setFontSize(14);
+pdf.text(pdf.splitTextToSize(c.projet,140),105,y,{align:"center"});
+y+=20;
+pdf.line(30,y,180,y);
+
+pdf.setFontSize(11);
+pdf.setFont(undefined,"normal");
+pdf.text("Réalisé par :",30,200);
+pdf.text(c.etudiant,30,206);
+
+pdf.text("Encadré par :",130,200);
+pdf.text(c.encadrant,130,206);
+
+pdf.text("Année Universitaire "+c.annee,105,285,{align:"center"});
+
+/* ===== CHAPITRES ===== */
+pages.slice(1).forEach((p,i)=>{
+pdf.addPage();
+let y = 30;
+
+pdf.setFontSize(16);
+pdf.setFont(undefined,"bold");
+pdf.text("Chapitre "+(i+1)+" : "+p.title,105,y,{align:"center"});
+y+=8;
+pdf.line(40,y,170,y);
+y+=15;
+
+pdf.setFontSize(12);
+pdf.setFont(undefined,"normal");
+
+p.text.split("\n\n").forEach(section=>{
+const title = section.split("\n")[0];
+const content = section.replace(title,"").trim();
+
+pdf.setFont(undefined,"bold");
+pdf.text(title,25,y);
+y+=8;
+
+pdf.setFont(undefined,"normal");
+y = writeParagraph(pdf,content,y);
+y+=10;
+});
+});
+
+pdf.save("Rapport_PFE_ENSA.pdf");
+}
+</script>
+
+</body>
+</html>
+
